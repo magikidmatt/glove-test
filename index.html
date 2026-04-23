@@ -1,0 +1,1759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌙 Artemis IV — Astronaut Glove Test (2028)</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --nasa-blue: #0b3d91;
+    --nasa-red: #fc3d21;
+    --moon-gray: #c8c8c8;
+    --space-dark: #050a1a;
+    --glow-blue: #00c8ff;
+    --glow-gold: #ffd700;
+    --suit-orange: #ff6b35;
+  }
+
+  body {
+    background: var(--space-dark);
+    color: white;
+    font-family: 'Exo 2', sans-serif;
+    min-height: 100vh;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ── Stars Background ── */
+  #starfield {
+    position: fixed; inset: 0; z-index: 0;
+    pointer-events: none;
+  }
+
+  /* ── Main Layout ── */
+  #app {
+    position: relative; z-index: 1;
+    width: 100vw; height: 100vh;
+    display: flex; flex-direction: column;
+  }
+
+  /* ── Header ── */
+  #header {
+    background: linear-gradient(135deg, rgba(11,61,145,0.9) 0%, rgba(5,10,26,0.95) 100%);
+    border-bottom: 2px solid var(--glow-blue);
+    padding: 10px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 4px 30px rgba(0,200,255,0.3);
+  }
+
+  .logo-area {
+    display: flex; align-items: center; gap: 12px;
+  }
+
+  .nasa-logo {
+    width: 52px; height: 52px;
+    background: var(--nasa-red);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 900; font-size: 11px;
+    color: white; letter-spacing: 1px;
+    border: 3px solid white;
+    box-shadow: 0 0 20px rgba(252,61,33,0.6);
+  }
+
+  .title-block h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 18px; font-weight: 900;
+    color: var(--glow-blue);
+    text-shadow: 0 0 20px rgba(0,200,255,0.8);
+    letter-spacing: 2px;
+  }
+
+  .title-block p {
+    font-size: 11px; color: #aaa;
+    letter-spacing: 3px; text-transform: uppercase;
+  }
+
+  /* ── Stats Bar ── */
+  .stats-bar {
+    display: flex; gap: 20px; align-items: center;
+  }
+
+  .stat-box {
+    background: rgba(0,200,255,0.1);
+    border: 1px solid rgba(0,200,255,0.4);
+    border-radius: 8px;
+    padding: 6px 16px;
+    text-align: center;
+    min-width: 90px;
+  }
+
+  .stat-label {
+    font-size: 9px; letter-spacing: 2px;
+    color: var(--glow-blue); text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+
+  .stat-value {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 22px; font-weight: 700;
+    color: white;
+  }
+
+  #timer-box { border-color: rgba(255,215,0,0.5); background: rgba(255,215,0,0.08); }
+  #timer-box .stat-label { color: var(--glow-gold); }
+  #timer-box .stat-value { color: var(--glow-gold); }
+
+  #timer-box.urgent { animation: urgentPulse 0.5s infinite; }
+  @keyframes urgentPulse {
+    0%,100% { box-shadow: 0 0 10px rgba(255,50,50,0.3); border-color: rgba(255,50,50,0.7); }
+    50% { box-shadow: 0 0 25px rgba(255,50,50,0.8); border-color: rgba(255,50,50,1); }
+  }
+
+  /* ── Game Container ── */
+  #game-container {
+    flex: 1; position: relative; overflow: hidden;
+  }
+
+  /* ── Moon Surface ── */
+  #moon-surface {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 160px;
+    background: linear-gradient(to top, #2a2a2a 0%, #4a4a4a 40%, #6a6a6a 70%, transparent 100%);
+  }
+
+  .surface-detail {
+    position: absolute; bottom: 60px; left: 0; right: 0; height: 100px;
+    background: radial-gradient(ellipse at 20% 100%, #3a3a3a 0%, transparent 40%),
+                radial-gradient(ellipse at 60% 100%, #3a3a3a 0%, transparent 35%),
+                radial-gradient(ellipse at 85% 100%, #2a2a2a 0%, transparent 30%);
+  }
+
+  /* ── Moon Rock ── */
+  .moon-rock {
+    position: absolute;
+    cursor: none;
+    transition: transform 0.1s;
+    z-index: 10;
+  }
+
+  .moon-rock svg {
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.6));
+    transition: filter 0.2s, transform 0.2s;
+  }
+
+  .moon-rock.glow-target svg {
+    filter: drop-shadow(0 0 12px rgba(0,200,255,0.9)) drop-shadow(0 4px 8px rgba(0,0,0,0.6));
+  }
+
+  .moon-rock.grabbed {
+    z-index: 50;
+    pointer-events: none;
+  }
+
+  .moon-rock.grabbed svg {
+    filter: drop-shadow(0 0 20px rgba(0,200,255,1)) drop-shadow(0 8px 16px rgba(0,0,0,0.8));
+    transform: scale(1.15);
+  }
+
+  /* ── Collection Bin ── */
+  #collection-bin {
+    position: absolute;
+    bottom: 80px; right: 60px;
+    width: 120px; height: 90px;
+    z-index: 8;
+  }
+
+  .bin-label {
+    text-align: center;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 9px; letter-spacing: 2px;
+    color: var(--glow-blue);
+    margin-bottom: 4px;
+    text-shadow: 0 0 10px rgba(0,200,255,0.8);
+  }
+
+  .bin-body {
+    width: 100%; height: 70px;
+    background: linear-gradient(135deg, rgba(11,61,145,0.8), rgba(0,50,100,0.9));
+    border: 2px solid var(--glow-blue);
+    border-radius: 6px 6px 14px 14px;
+    box-shadow: 0 0 20px rgba(0,200,255,0.4), inset 0 0 20px rgba(0,200,255,0.1);
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 4px;
+    position: relative; overflow: hidden;
+  }
+
+  .bin-body::before {
+    content: ''; position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      45deg, transparent, transparent 8px,
+      rgba(0,200,255,0.05) 8px, rgba(0,200,255,0.05) 16px
+    );
+  }
+
+  .bin-rocks-display {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 28px; font-weight: 900;
+    color: var(--glow-gold);
+    text-shadow: 0 0 20px rgba(255,215,0,0.8);
+    z-index: 1;
+  }
+
+  .bin-count-label {
+    font-size: 8px; letter-spacing: 1px; color: #aaa; z-index: 1;
+  }
+
+  /* ── Astronaut Glove Cursor ── */
+  #glove-cursor {
+    position: fixed;
+    pointer-events: none;
+    z-index: 1000;
+    transform: translate(-50%, -50%);
+    transition: transform 0.05s;
+  }
+
+  #glove-cursor.grabbing {
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+
+  /* ── Oxygen/Difficulty Indicator ── */
+  #oxygen-bar {
+    position: absolute; top: 10px; left: 20px; right: 20px;
+    z-index: 10;
+  }
+
+  .oxy-label {
+    font-size: 10px; letter-spacing: 3px; color: #88dd88;
+    margin-bottom: 4px; text-transform: uppercase;
+  }
+
+  .oxy-track {
+    height: 8px;
+    background: rgba(0,0,0,0.5);
+    border: 1px solid rgba(136,221,136,0.4);
+    border-radius: 4px; overflow: hidden;
+  }
+
+  #oxy-fill {
+    height: 100%; width: 100%;
+    background: linear-gradient(90deg, #44ff44, #88ff44);
+    border-radius: 4px;
+    transition: width 0.5s linear, background 0.5s;
+  }
+
+  /* ── Glove Wobble / Input Lag overlay ── */
+  #wobble-hint {
+    position: absolute; bottom: 180px; left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.7);
+    border: 1px solid rgba(255,165,0,0.5);
+    padding: 6px 18px; border-radius: 20px;
+    font-size: 12px; color: #ffaa44;
+    letter-spacing: 1px;
+    opacity: 0; transition: opacity 0.3s;
+    pointer-events: none; z-index: 20;
+    white-space: nowrap;
+  }
+
+  /* ── Score Popups ── */
+  .score-popup {
+    position: absolute;
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 700; font-size: 22px;
+    color: var(--glow-gold);
+    text-shadow: 0 0 20px rgba(255,215,0,0.9);
+    pointer-events: none;
+    z-index: 100;
+    animation: floatUp 1.2s ease-out forwards;
+  }
+
+  @keyframes floatUp {
+    0%   { opacity: 1; transform: translateY(0) scale(1); }
+    60%  { opacity: 1; transform: translateY(-50px) scale(1.2); }
+    100% { opacity: 0; transform: translateY(-80px) scale(0.8); }
+  }
+
+  /* ── Drop Zone Highlight ── */
+  .drop-zone-active .bin-body {
+    box-shadow: 0 0 40px rgba(0,200,255,0.9), inset 0 0 30px rgba(0,200,255,0.2);
+    border-color: var(--glow-gold);
+  }
+
+  /* ── Screens ── */
+  .screen {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 200;
+    background: radial-gradient(ellipse at center, rgba(11,61,145,0.3) 0%, rgba(5,10,26,0.95) 100%);
+  }
+
+  .screen.hidden { display: none; }
+
+  /* ── Start Screen ── */
+  #start-screen .mission-badge {
+    width: 130px; height: 130px;
+    background: radial-gradient(circle at 40% 35%, rgba(255,255,255,0.15), transparent),
+                linear-gradient(135deg, #0b3d91, #1a5ca8);
+    border-radius: 50%;
+    border: 4px solid var(--glow-blue);
+    box-shadow: 0 0 60px rgba(0,200,255,0.6), 0 0 120px rgba(0,200,255,0.2);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    margin-bottom: 28px;
+    animation: badgePulse 3s ease-in-out infinite;
+  }
+
+  @keyframes badgePulse {
+    0%,100% { box-shadow: 0 0 60px rgba(0,200,255,0.6), 0 0 120px rgba(0,200,255,0.2); }
+    50% { box-shadow: 0 0 80px rgba(0,200,255,0.9), 0 0 160px rgba(0,200,255,0.4); }
+  }
+
+  .badge-moon { font-size: 48px; }
+  .badge-text {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 8px; letter-spacing: 3px;
+    color: var(--glow-blue);
+  }
+
+  #start-screen h2 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(22px, 4vw, 38px);
+    font-weight: 900; color: white;
+    text-align: center;
+    text-shadow: 0 0 30px rgba(0,200,255,0.8);
+    margin-bottom: 8px;
+  }
+
+  #start-screen .subtitle {
+    font-size: 14px; color: #aaa;
+    letter-spacing: 2px; margin-bottom: 30px;
+    text-align: center;
+  }
+
+  .instructions-box {
+    background: rgba(11,61,145,0.3);
+    border: 1px solid rgba(0,200,255,0.3);
+    border-radius: 12px;
+    padding: 20px 30px;
+    max-width: 480px; width: 90%;
+    margin-bottom: 28px;
+  }
+
+  .instructions-box h3 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px; letter-spacing: 3px;
+    color: var(--glow-blue); margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+
+  .instructions-box ul {
+    list-style: none; padding: 0;
+  }
+
+  .instructions-box ul li {
+    font-size: 13px; color: #ddd;
+    margin-bottom: 8px;
+    padding-left: 20px; position: relative;
+  }
+
+  .instructions-box ul li::before {
+    content: '▶'; position: absolute; left: 0;
+    color: var(--glow-gold); font-size: 9px; top: 2px;
+  }
+
+  .diff-selector {
+    display: flex; gap: 12px; margin-bottom: 28px;
+  }
+
+  .diff-btn {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px; letter-spacing: 1px;
+    padding: 8px 20px; border-radius: 6px;
+    border: 2px solid transparent;
+    cursor: pointer; color: white;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  .diff-btn.easy { background: rgba(0,180,80,0.3); border-color: rgba(0,180,80,0.6); }
+  .diff-btn.medium { background: rgba(255,165,0,0.3); border-color: rgba(255,165,0,0.6); }
+  .diff-btn.hard { background: rgba(220,50,50,0.3); border-color: rgba(220,50,50,0.6); }
+
+  .diff-btn.selected { filter: brightness(1.4); transform: scale(1.05); }
+  .diff-btn:hover { filter: brightness(1.3); transform: scale(1.03); }
+
+  .start-btn {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 16px; font-weight: 700;
+    letter-spacing: 3px; padding: 16px 50px;
+    background: linear-gradient(135deg, var(--nasa-blue), #1a6cb5);
+    border: 2px solid var(--glow-blue);
+    border-radius: 8px; color: white;
+    cursor: pointer;
+    box-shadow: 0 0 30px rgba(0,200,255,0.5);
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  .start-btn:hover {
+    background: linear-gradient(135deg, #1a5ca8, #2280d0);
+    box-shadow: 0 0 50px rgba(0,200,255,0.8);
+    transform: scale(1.04);
+  }
+
+  /* ── End Screen ── */
+  #end-screen { display: none; }
+  #end-screen.visible { display: flex; }
+
+  .end-rank {
+    font-size: 72px; margin-bottom: 8px;
+    animation: rankBounce 0.6s cubic-bezier(.36,1.6,.64,1) both;
+  }
+
+  @keyframes rankBounce {
+    0% { transform: scale(0); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  #end-screen h2 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 28px; color: var(--glow-gold);
+    text-shadow: 0 0 30px rgba(255,215,0,0.8);
+    margin-bottom: 6px;
+  }
+
+  #end-screen .rank-title {
+    font-size: 13px; letter-spacing: 3px; color: #aaa;
+    margin-bottom: 24px; text-transform: uppercase;
+  }
+
+  .final-stats {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 12px; max-width: 420px; width: 90%;
+    margin-bottom: 28px;
+  }
+
+  .final-stat {
+    background: rgba(0,200,255,0.08);
+    border: 1px solid rgba(0,200,255,0.3);
+    border-radius: 10px; padding: 12px;
+    text-align: center;
+  }
+
+  .final-stat .val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 24px; font-weight: 700;
+    color: white;
+  }
+
+  .final-stat .lbl {
+    font-size: 9px; letter-spacing: 2px;
+    color: var(--glow-blue); margin-top: 4px;
+    text-transform: uppercase;
+  }
+
+  .btn-row { display: flex; gap: 14px; }
+
+  .action-btn {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 12px; letter-spacing: 2px;
+    padding: 12px 28px; border-radius: 8px;
+    border: 2px solid; cursor: pointer; color: white;
+    transition: all 0.2s; text-transform: uppercase;
+  }
+
+  .btn-replay {
+    background: rgba(11,61,145,0.5); border-color: var(--glow-blue);
+    box-shadow: 0 0 20px rgba(0,200,255,0.3);
+  }
+  .btn-replay:hover { box-shadow: 0 0 40px rgba(0,200,255,0.6); transform: scale(1.04); }
+
+  .btn-menu {
+    background: rgba(80,80,80,0.4); border-color: #555;
+  }
+  .btn-menu:hover { border-color: #999; transform: scale(1.04); }
+
+  /* ── Ripple / Collect FX ── */
+  .collect-ring {
+    position: absolute;
+    border: 3px solid var(--glow-blue);
+    border-radius: 50%;
+    pointer-events: none; z-index: 90;
+    animation: ringExpand 0.7s ease-out forwards;
+  }
+
+  @keyframes ringExpand {
+    0% { width: 20px; height: 20px; opacity: 1; transform: translate(-50%,-50%) scale(1); }
+    100% { width: 80px; height: 80px; opacity: 0; transform: translate(-50%,-50%) scale(1); }
+  }
+
+  /* ── Countdown overlay ── */
+  #countdown-overlay {
+    position: absolute; inset: 0; z-index: 150;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(5,10,26,0.7);
+    pointer-events: none;
+  }
+
+  #countdown-overlay.hidden { display: none; }
+
+  #countdown-number {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 140px; font-weight: 900;
+    color: var(--glow-blue);
+    text-shadow: 0 0 60px rgba(0,200,255,0.9), 0 0 120px rgba(0,200,255,0.4);
+    animation: countScale 1s ease-out;
+  }
+
+  @keyframes countScale {
+    0% { transform: scale(1.6); opacity: 0.4; }
+    50% { transform: scale(0.9); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* ── Shake Effect ── */
+  @keyframes screenShake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-8px) rotate(-0.5deg); }
+    75% { transform: translateX(8px) rotate(0.5deg); }
+  }
+
+  .shake { animation: screenShake 0.3s ease-out; }
+
+  /* ── Particle Dust ── */
+  .dust {
+    position: absolute; border-radius: 50%;
+    pointer-events: none; z-index: 80;
+    animation: dustFade 0.8s ease-out forwards;
+  }
+
+  @keyframes dustFade {
+    0% { opacity: 0.8; transform: scale(1); }
+    100% { opacity: 0; transform: scale(2); }
+  }
+
+  /* ── Respawn Flash ── */
+  .spawn-flash {
+    animation: spawnIn 0.4s ease-out;
+  }
+
+  @keyframes spawnIn {
+    0% { opacity: 0; transform: scale(0.3) rotate(-30deg); }
+    60% { transform: scale(1.15) rotate(5deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0deg); }
+  }
+
+  /* ── Tooltip ── */
+  #drag-tip {
+    position: absolute;
+    bottom: 185px; left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.6);
+    border: 1px solid rgba(0,200,255,0.3);
+    padding: 5px 14px; border-radius: 20px;
+    font-size: 11px; color: #88ccff;
+    letter-spacing: 1px; pointer-events: none; z-index: 20;
+    animation: tipBlink 2s ease-in-out infinite;
+  }
+
+  @keyframes tipBlink {
+    0%,100% { opacity: 0.6; } 50% { opacity: 1; }
+  }
+
+  /* ── Lunar Module Silhouette ── */
+  #lander {
+    position: absolute;
+    bottom: 140px; left: 60px;
+    z-index: 5; pointer-events: none;
+    opacity: 0.85;
+  }
+
+  /* ── Earth in background ── */
+  #earth {
+    position: absolute; top: 20px; right: 40px;
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #4af, #2060c0 45%, #0a1a60 70%, #000830);
+    box-shadow: 0 0 40px rgba(40,120,255,0.4),
+                inset -20px -10px 30px rgba(0,0,80,0.6);
+    z-index: 3; pointer-events: none;
+    animation: earthRotate 120s linear infinite;
+    overflow: hidden;
+  }
+
+  #earth::after {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 30% 40%, rgba(255,255,255,0.3) 0%, transparent 40%),
+                radial-gradient(ellipse at 70% 60%, rgba(255,255,255,0.1) 0%, transparent 30%);
+    border-radius: 50%;
+  }
+
+  @keyframes earthRotate { 0% { filter: hue-rotate(0deg); } 100% { filter: hue-rotate(20deg); } }
+
+  /* ── Combo Display ── */
+  #combo-display {
+    position: absolute; top: 60px; left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Orbitron', sans-serif;
+    font-size: 28px; font-weight: 900;
+    color: var(--glow-gold);
+    text-shadow: 0 0 30px rgba(255,215,0,1);
+    pointer-events: none; z-index: 50;
+    opacity: 0; transition: opacity 0.3s;
+  }
+
+  #combo-display.visible {
+    opacity: 1;
+    animation: comboAnim 0.4s cubic-bezier(.36,1.6,.64,1);
+  }
+
+  @keyframes comboAnim {
+    0% { transform: translateX(-50%) scale(0.5); }
+    100% { transform: translateX(-50%) scale(1); }
+  }
+
+  /* ── Fun Fact Toast ── */
+  #fact-toast {
+    position: absolute;
+    bottom: 200px; left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(135deg, rgba(11,61,145,0.92), rgba(5,20,50,0.95));
+    border: 1px solid rgba(0,200,255,0.5);
+    border-radius: 12px;
+    padding: 12px 24px;
+    max-width: 500px; width: 90%;
+    z-index: 60;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.5s, transform 0.5s;
+    box-shadow: 0 0 30px rgba(0,200,255,0.3), inset 0 0 20px rgba(0,200,255,0.05);
+  }
+
+  #fact-toast.visible {
+    opacity: 1;
+    animation: factSlideIn 0.5s cubic-bezier(.36,1.6,.64,1);
+  }
+
+  #fact-toast.fading {
+    opacity: 0;
+    transform: translateX(-50%) translateY(10px);
+  }
+
+  @keyframes factSlideIn {
+    0% { transform: translateX(-50%) translateY(20px) scale(0.9); opacity: 0; }
+    100% { transform: translateX(-50%) translateY(0) scale(1); opacity: 1; }
+  }
+
+  .fact-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 9px; letter-spacing: 3px;
+    color: var(--glow-gold);
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  .fact-text {
+    font-size: 13px; color: #ddd;
+    line-height: 1.4;
+  }
+
+  /* ── Urgency Screen Overlay ── */
+  #urgency-vignette {
+    position: absolute; inset: 0;
+    pointer-events: none; z-index: 7;
+    opacity: 0; transition: opacity 0.5s;
+    box-shadow: inset 0 0 120px rgba(255,50,50,0.4);
+  }
+
+  #urgency-vignette.active {
+    opacity: 1;
+    animation: urgentVignette 1s ease-in-out infinite;
+  }
+
+  @keyframes urgentVignette {
+    0%,100% { box-shadow: inset 0 0 100px rgba(255,50,50,0.3); }
+    50% { box-shadow: inset 0 0 160px rgba(255,50,50,0.6); }
+  }
+
+  /* ── Countdown urgency red ── */
+  #timer-box.critical {
+    animation: criticalPulse 0.3s infinite;
+    background: rgba(255,0,0,0.15) !important;
+    border-color: rgba(255,50,50,1) !important;
+  }
+  #timer-box.critical .stat-value { color: #ff4444 !important; }
+  #timer-box.critical .stat-label { color: #ff4444 !important; }
+
+  @keyframes criticalPulse {
+    0%,100% { box-shadow: 0 0 15px rgba(255,0,0,0.5); transform: scale(1); }
+    50% { box-shadow: 0 0 35px rgba(255,0,0,0.9); transform: scale(1.06); }
+  }
+
+  /* ── Wiggle rocks hover ── */
+  .moon-rock:not(.grabbed):hover svg {
+    animation: rockWiggle 0.4s ease-in-out infinite alternate;
+  }
+
+  @keyframes rockWiggle {
+    0% { transform: rotate(-3deg) scale(1.05); }
+    100% { transform: rotate(3deg) scale(1.08); }
+  }
+</style>
+</head>
+<body>
+
+<!-- Starfield Canvas -->
+<canvas id="starfield"></canvas>
+
+<!-- Glove Cursor -->
+<div id="glove-cursor">
+  <svg id="glove-svg" width="70" height="80" viewBox="0 0 70 80">
+    <!-- Glove body -->
+    <defs>
+      <radialGradient id="gloveGrad" cx="40%" cy="30%" r="60%">
+        <stop offset="0%" stop-color="#f0e8d0"/>
+        <stop offset="60%" stop-color="#d4c9a0"/>
+        <stop offset="100%" stop-color="#a09060"/>
+      </radialGradient>
+      <radialGradient id="gloveShadow" cx="60%" cy="60%" r="50%">
+        <stop offset="0%" stop-color="rgba(0,0,0,0)"/>
+        <stop offset="100%" stop-color="rgba(0,0,0,0.3)"/>
+      </radialGradient>
+    </defs>
+    <!-- Wrist ring -->
+    <rect x="18" y="58" width="34" height="16" rx="4" fill="#2255aa" stroke="#4488ff" stroke-width="1.5"/>
+    <rect x="20" y="60" width="30" height="3" rx="1.5" fill="#3366cc"/>
+    <rect x="20" y="65" width="30" height="2" rx="1" fill="#1a4488"/>
+    <!-- Palm -->
+    <ellipse cx="35" cy="46" rx="18" ry="14" fill="url(#gloveGrad)"/>
+    <ellipse cx="35" cy="46" rx="18" ry="14" fill="url(#gloveShadow)"/>
+    <!-- Fingers -->
+    <!-- Pinky -->
+    <ellipse cx="13" cy="32" rx="4.5" ry="9" fill="url(#gloveGrad)" transform="rotate(-12,13,32)"/>
+    <!-- Ring -->
+    <ellipse cx="22" cy="25" rx="5" ry="11" fill="url(#gloveGrad)" transform="rotate(-5,22,25)"/>
+    <!-- Middle -->
+    <ellipse cx="32" cy="22" rx="5.5" ry="13" fill="url(#gloveGrad)" transform="rotate(2,32,22)"/>
+    <!-- Index -->
+    <ellipse cx="42" cy="24" rx="5" ry="11" fill="url(#gloveGrad)" transform="rotate(8,42,24)"/>
+    <!-- Thumb -->
+    <ellipse cx="52" cy="40" rx="5" ry="9" fill="url(#gloveGrad)" transform="rotate(35,52,40)"/>
+    <!-- Knuckle lines -->
+    <line x1="14" y1="38" x2="13" y2="42" stroke="rgba(0,0,0,0.15)" stroke-width="1" stroke-linecap="round"/>
+    <line x1="23" y1="34" x2="22" y2="38" stroke="rgba(0,0,0,0.15)" stroke-width="1" stroke-linecap="round"/>
+    <line x1="33" y1="33" x2="32" y2="37" stroke="rgba(0,0,0,0.15)" stroke-width="1" stroke-linecap="round"/>
+    <line x1="43" y1="34" x2="42" y2="38" stroke="rgba(0,0,0,0.15)" stroke-width="1" stroke-linecap="round"/>
+    <!-- Wrist connector -->
+    <rect x="20" y="55" width="30" height="8" rx="3" fill="#c8bc90"/>
+    <!-- Suit seal ring -->
+    <rect x="16" y="52" width="38" height="7" rx="3.5" fill="#ff6b35" stroke="#ff8855" stroke-width="1"/>
+    <text x="35" y="57.5" text-anchor="middle" font-size="5" font-family="Arial" fill="white" font-weight="bold">NASA</text>
+    <!-- Fingertip sensors -->
+    <circle cx="13" cy="24" r="2.5" fill="#cc8800" opacity="0.7"/>
+    <circle cx="22" cy="15" r="2.5" fill="#cc8800" opacity="0.7"/>
+    <circle cx="32" cy="11" r="2.5" fill="#cc8800" opacity="0.7"/>
+    <circle cx="42" cy="15" r="2.5" fill="#cc8800" opacity="0.7"/>
+  </svg>
+</div>
+
+<!-- Main App -->
+<div id="app">
+
+  <!-- Header -->
+  <div id="header">
+    <div class="logo-area">
+      <div class="nasa-logo">NASA</div>
+      <div class="title-block">
+        <h1>ARTEMIS IV</h1>
+        <p>2028 Moon Landing · Glove Test</p>
+      </div>
+    </div>
+    <div class="stats-bar">
+      <div class="stat-box" id="score-box">
+        <div class="stat-label">Score</div>
+        <div class="stat-value" id="score-display">0</div>
+      </div>
+      <div class="stat-box" id="collected-box">
+        <div class="stat-label">Rocks</div>
+        <div class="stat-value" id="collected-display">0/10</div>
+      </div>
+      <div class="stat-box" id="timer-box">
+        <div class="stat-label">Time</div>
+        <div class="stat-value" id="timer-display">45</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Combo</div>
+        <div class="stat-value" id="combo-stat-display">x1</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Container -->
+  <div id="game-container">
+
+    <!-- Earth -->
+    <div id="earth"></div>
+
+    <!-- Oxygen bar -->
+    <div id="oxygen-bar" style="display:none">
+      <div class="oxy-label">⏱️ EVA Time Remaining</div>
+      <div class="oxy-track"><div id="oxy-fill"></div></div>
+    </div>
+
+    <!-- Lunar Module Lander SVG -->
+    <div id="lander">
+      <svg width="110" height="130" viewBox="0 0 110 130">
+        <!-- Legs -->
+        <line x1="25" y1="100" x2="5" y2="125" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+        <line x1="85" y1="100" x2="105" y2="125" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+        <line x1="40" y1="100" x2="20" y2="128" stroke="#888" stroke-width="2" stroke-linecap="round"/>
+        <line x1="70" y1="100" x2="90" y2="128" stroke="#888" stroke-width="2" stroke-linecap="round"/>
+        <!-- Foot pads -->
+        <ellipse cx="5" cy="126" rx="10" ry="3" fill="#666"/>
+        <ellipse cx="105" cy="126" rx="10" ry="3" fill="#666"/>
+        <!-- Body -->
+        <rect x="20" y="50" width="70" height="55" rx="6" fill="#d4d0c0" stroke="#aaa" stroke-width="1.5"/>
+        <!-- Gold foil -->
+        <rect x="22" y="52" width="66" height="51" rx="5" fill="#c8a030" opacity="0.5"/>
+        <line x1="22" y1="65" x2="88" y2="65" stroke="#a08020" stroke-width="1" opacity="0.6"/>
+        <line x1="22" y1="78" x2="88" y2="78" stroke="#a08020" stroke-width="1" opacity="0.6"/>
+        <line x1="22" y1="91" x2="88" y2="91" stroke="#a08020" stroke-width="1" opacity="0.6"/>
+        <!-- Engine bell -->
+        <path d="M35 105 Q55 120 75 105" fill="#888" stroke="#666" stroke-width="1"/>
+        <!-- Ascent stage -->
+        <rect x="30" y="20" width="50" height="35" rx="5" fill="#bbbab0" stroke="#999" stroke-width="1.5"/>
+        <!-- Window -->
+        <circle cx="55" cy="35" r="12" fill="#334455" stroke="#aaa" stroke-width="2"/>
+        <circle cx="55" cy="35" r="9" fill="#1a2a3a"/>
+        <circle cx="51" cy="31" r="3" fill="rgba(255,255,255,0.3)"/>
+        <!-- Antenna -->
+        <line x1="55" y1="20" x2="55" y2="5" stroke="#aaa" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="55" cy="4" r="3" fill="#cc3333"/>
+        <!-- RCS thrusters -->
+        <rect x="16" y="60" width="8" height="12" rx="2" fill="#999" stroke="#777" stroke-width="1"/>
+        <rect x="86" y="60" width="8" height="12" rx="2" fill="#999" stroke="#777" stroke-width="1"/>
+        <!-- NASA text -->
+        <text x="55" y="76" text-anchor="middle" font-size="8" font-family="Arial" font-weight="bold" fill="white" opacity="0.8">NASA</text>
+        <!-- US flag -->
+        <rect x="60" y="55" width="16" height="9" fill="#b22234"/>
+        <rect x="60" y="55" width="16" height="3" fill="#b22234"/>
+        <rect x="60" y="58" width="16" height="3" fill="white"/>
+        <rect x="60" y="61" width="16" height="3" fill="#b22234"/>
+        <rect x="60" y="55" width="7" height="5" fill="#3c3b6e"/>
+      </svg>
+    </div>
+
+    <!-- Moon Surface -->
+    <div id="moon-surface">
+      <div class="surface-detail"></div>
+    </div>
+
+    <!-- Collection Bin -->
+    <div id="collection-bin">
+      <div class="bin-label">🧪 SAMPLE BIN</div>
+      <div class="bin-body">
+        <div class="bin-rocks-display" id="bin-count">0</div>
+        <div class="bin-count-label">ROCKS COLLECTED</div>
+      </div>
+    </div>
+
+    <!-- Drag tip -->
+    <div id="drag-tip">🖱️ CLICK + DRAG rocks → Drop in bin</div>
+
+    <!-- Wobble hint -->
+    <div id="wobble-hint">⚡ Glove delay! Hold steady...</div>
+
+    <!-- Combo display -->
+    <div id="combo-display">🔥 COMBO x3!</div>
+
+    <!-- Fun Fact Toast -->
+    <div id="fact-toast">
+      <div class="fact-label">💡 <span>Did You Know?</span></div>
+      <div class="fact-text" id="fact-text">Loading...</div>
+    </div>
+
+    <!-- Urgency Vignette -->
+    <div id="urgency-vignette"></div>
+
+    <!-- Countdown overlay -->
+    <div id="countdown-overlay">
+      <div id="countdown-number">3</div>
+    </div>
+
+    <!-- Start Screen -->
+    <div class="screen" id="start-screen">
+      <div class="mission-badge">
+        <div class="badge-moon">🌙</div>
+        <div class="badge-text">ARTEMIS IV</div>
+      </div>
+      <h2>ASTRONAUT GLOVE TEST</h2>
+      <p class="subtitle">Moon Rock Collection Challenge · 2028</p>
+
+      <div class="instructions-box">
+        <h3>📋 Mission Briefing</h3>
+        <ul>
+          <li>Artemis IV lands on the Moon in <strong>2028</strong> — be ready!</li>
+          <li>Collect moon rocks with your bulky astronaut gloves!</li>
+          <li>Click &amp; drag rocks into the Sample Bin 🧪</li>
+          <li>Watch out — gloves are stiff and slow!</li>
+          <li>Fast picks earn more points + combos</li>
+          <li>Collect all 10 rocks before time runs out</li>
+          <li>Bigger rocks = more points!</li>
+          <li>💡 Learn cool space facts while you play!</li>
+        </ul>
+      </div>
+
+      <div class="diff-selector">
+        <button class="diff-btn easy selected" onclick="setDifficulty('easy')">Easy</button>
+        <button class="diff-btn medium" onclick="setDifficulty('medium')">Medium</button>
+        <button class="diff-btn hard" onclick="setDifficulty('hard')">HARD</button>
+      </div>
+
+      <button class="start-btn" onclick="startGame()">🚀 LAUNCH MISSION</button>
+    </div>
+
+    <!-- End Screen -->
+    <div class="screen" id="end-screen">
+      <div class="end-rank" id="end-rank">🏆</div>
+      <h2 id="end-title">Mission Complete!</h2>
+      <p class="rank-title" id="end-rank-title">Expert Geologist</p>
+
+      <div class="final-stats">
+        <div class="final-stat">
+          <div class="val" id="final-score">0</div>
+          <div class="lbl">Score</div>
+        </div>
+        <div class="final-stat">
+          <div class="val" id="final-rocks">0/10</div>
+          <div class="lbl">Rocks</div>
+        </div>
+        <div class="final-stat">
+          <div class="val" id="final-time">0s</div>
+          <div class="lbl">Time Left</div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="action-btn btn-replay" onclick="replayGame()">🔄 TRY AGAIN</button>
+        <button class="action-btn btn-menu" onclick="showMenu()">🏠 MENU</button>
+      </div>
+    </div>
+
+  </div><!-- /game-container -->
+</div><!-- /app -->
+
+<script>
+// ══════════════════════════════════════════════
+//  STARFIELD
+// ══════════════════════════════════════════════
+(function initStars() {
+  const canvas = document.getElementById('starfield');
+  const ctx = canvas.getContext('2d');
+  let stars = [];
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+
+  function generateStars(n) {
+    stars = [];
+    for (let i = 0; i < n; i++) {
+      stars.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.8 + 0.2,
+        base: Math.random(),
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.3 + Math.random() * 0.8
+      });
+    }
+  }
+
+  function drawStars(t) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (const s of stars) {
+      const brightness = s.base + 0.3 * Math.sin(t * s.speed + s.phase);
+      const alpha = Math.max(0.1, Math.min(1, brightness));
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+      ctx.fill();
+    }
+    requestAnimationFrame(drawStars);
+  }
+
+  resize();
+  generateStars(280);
+  window.addEventListener('resize', () => { resize(); generateStars(280); });
+  requestAnimationFrame(drawStars);
+})();
+
+// ══════════════════════════════════════════════
+//  GAME STATE
+// ══════════════════════════════════════════════
+const TOTAL_ROCKS = 10;
+const DIFFICULTY = { easy: { time: 60, wobble: 0, lag: 0 }, medium: { time: 45, wobble: 4, lag: 80 }, hard: { time: 30, wobble: 8, lag: 150 } };
+
+let gameState = 'menu'; // menu | countdown | playing | ended
+let difficulty = 'easy';
+let score = 0;
+let collected = 0;
+let timeLeft = 45;
+let timerInterval = null;
+let combo = 1;
+let comboTimeout = null;
+let lastPickTime = 0;
+let rocks = [];
+let dragState = null; // { rock, offX, offY, startTime }
+
+// Glove wobble
+let gloveX = -100, gloveY = -100;
+let renderX = -100, renderY = -100;
+let wobbleAngle = 0;
+
+// ══════════════════════════════════════════════
+//  SPACE FACTS
+// ══════════════════════════════════════════════
+const SPACE_FACTS = [
+  "The Moon is about 4.5 billion years old — roughly the same age as Earth! 🌍",
+  "Astronaut gloves have 14 layers of material to protect against extreme temperatures. 🧤",
+  "The Moon is slowly drifting away from Earth at about 1.5 inches (3.8 cm) per year! 🌙",
+  "Apollo astronauts brought back 842 lbs (382 kg) of moon rocks between 1969-1972. 🪨",
+  "The gravity on the Moon is only 1/6th of Earth's — you'd weigh much less there! ⚖️",
+  "Artemis IV will land at the lunar South Pole, near water ice deposits! 🧊",
+  "There is no wind on the Moon, so astronaut footprints will stay for millions of years. 👣",
+  "The spacesuit gloves used on the Moon are pressurized to 4.3 psi — making them very stiff! 💪",
+  "It takes about 3 days to travel from Earth to the Moon. 🚀",
+  "The temperature on the Moon ranges from 250°F (120°C) during the day to -208°F (-130°C) at night! 🌡️",
+  "Artemis IV will include the first woman and first person of color to walk on the Moon! 🌟",
+  "Moon dust smells like burnt gunpowder, according to Apollo astronauts! 🔥",
+  "The Moon has moonquakes caused by Earth's gravitational pull! 🫨",
+  "An astronaut's spacesuit weighs about 280 lbs (127 kg) on Earth, but only 47 lbs on the Moon! 👨‍🚀",
+  "Artemis IV will use NASA's SLS rocket — the most powerful rocket ever built! 🚀",
+  "There are 12 people who have walked on the Moon, all during the Apollo missions (1969-1972). 🏃",
+  "The dark spots on the Moon are called \"maria\" (seas) — ancient volcanic plains! 🌋",
+  "You could fit all the other planets inside the space between Earth and the Moon! 🪐",
+  "Artemis IV astronauts will live in a lunar habitat called the \"Habitat and Logistics Outpost\" (HALO). 🏠",
+  "The Moon has no atmosphere, so the sky is always black, even during the daytime! 🌑",
+  "Astronauts practice moonwalks underwater in giant pools called Neutral Buoyancy Labs. 🏊",
+  "The Artemis program is named after Apollo's twin sister in Greek mythology! 🏛️",
+  "Moon rocks are completely dry — there are no water molecules inside them at all. 💧",
+  "The first Artemis crew (Artemis II) will orbit the Moon, but Artemis IV will actually LAND! 🌕",
+  "The Lunar South Pole mountains have peaks that are always in sunlight — perfect for solar power! ☀️",
+];
+
+let factIndex = 0;
+let factTimeout = null;
+let usedFacts = [];
+
+function showRandomFact() {
+  // Pick a fact we haven't shown recently
+  if (usedFacts.length >= SPACE_FACTS.length) usedFacts = [];
+  let idx;
+  do {
+    idx = Math.floor(Math.random() * SPACE_FACTS.length);
+  } while (usedFacts.includes(idx));
+  usedFacts.push(idx);
+
+  const toast = document.getElementById('fact-toast');
+  const text = document.getElementById('fact-text');
+  text.textContent = SPACE_FACTS[idx];
+  toast.classList.remove('fading', 'visible');
+  // Force reflow for re-animation
+  void toast.offsetWidth;
+  toast.classList.add('visible');
+
+  clearTimeout(factTimeout);
+  factTimeout = setTimeout(() => {
+    toast.classList.add('fading');
+    setTimeout(() => toast.classList.remove('visible', 'fading'), 600);
+  }, 4500);
+}
+
+function scheduleFacts() {
+  // Show first fact after 8s, then every 10-15s
+  setTimeout(() => {
+    if (gameState === 'playing') showRandomFact();
+  }, 8000);
+
+  setInterval(() => {
+    if (gameState === 'playing') showRandomFact();
+  }, 10000 + Math.random() * 5000);
+}
+
+// ══════════════════════════════════════════════
+//  DIFFICULTY
+// ══════════════════════════════════════════════
+function setDifficulty(d) {
+  difficulty = d;
+  document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('selected'));
+  document.querySelector(`.diff-btn.${d}`).classList.add('selected');
+}
+
+// ══════════════════════════════════════════════
+//  ROCK DATA
+// ══════════════════════════════════════════════
+const ROCK_SHAPES = [
+  // shape: SVG path string, size, color, points
+  { shape: 'M0,-28 L18,-12 L22,8 L10,28 L-10,28 L-22,8 L-18,-12Z', size: 56, color: ['#9a9490','#8a8480','#7a7470'], pts: 10 },
+  { shape: 'M-5,-25 L15,-18 L25,0 L18,22 L0,28 L-20,18 L-25,-5 L-12,-22Z', size: 58, color: ['#aaa098','#9a9088','#8a8078'], pts: 15 },
+  { shape: 'M0,-18 L14,-8 L16,8 L6,18 L-6,18 L-16,8 L-14,-8Z', size: 40, color: ['#b8b4b0','#a8a4a0','#989490'], pts: 8 },
+  { shape: 'M-8,-30 L10,-25 L28,-8 L25,12 L8,30 L-15,28 L-28,5 L-20,-20Z', size: 64, color: ['#888480','#787470','#686460'], pts: 20 },
+  { shape: 'M0,-20 L16,-10 L18,8 L5,20 L-5,20 L-18,8 L-16,-10Z', size: 44, color: ['#c0b8b0','#b0a8a0','#a09890'], pts: 12 },
+  { shape: 'M0,-22 L18,-5 L20,14 L0,24 L-20,14 L-18,-5Z', size: 50, color: ['#7c7870','#6c6860','#5c5850'], pts: 18 },
+];
+
+function getRockSVG(r) {
+  const s = ROCK_SHAPES[r.shapeIdx];
+  const c0 = s.color[0], c1 = s.color[1], c2 = s.color[2];
+  const gid = `rg${r.id}`;
+  const half = s.size / 2;
+  return `<svg width="${s.size}" height="${s.size}" viewBox="-${half} -${half} ${s.size} ${s.size}" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="${gid}" cx="35%" cy="30%" r="65%">
+        <stop offset="0%" stop-color="${c0}"/>
+        <stop offset="55%" stop-color="${c1}"/>
+        <stop offset="100%" stop-color="${c2}"/>
+      </radialGradient>
+    </defs>
+    <path d="${s.shape}" fill="url(#${gid})" stroke="${c2}" stroke-width="1.5"/>
+    <path d="${s.shape}" fill="radial-gradient" stroke="none" opacity="0.25"
+          style="fill: radial-gradient(circle at 60% 65%, rgba(0,0,0,0.4) 0%, transparent 70%)"/>
+    <ellipse cx="-4" cy="-6" rx="5" ry="3" fill="rgba(255,255,255,0.18)" transform="rotate(-20)"/>
+  </svg>`;
+}
+
+// ══════════════════════════════════════════════
+//  ROCK SPAWNING
+// ══════════════════════════════════════════════
+function spawnRocks() {
+  const container = document.getElementById('game-container');
+  // Remove existing rocks
+  document.querySelectorAll('.moon-rock').forEach(el => el.remove());
+  rocks = [];
+
+  const binRect = document.getElementById('collection-bin').getBoundingClientRect();
+  const gcRect = container.getBoundingClientRect();
+  const surfaceTop = gcRect.height - 160;
+  const groundY = surfaceTop + 20;
+
+  for (let i = 0; i < TOTAL_ROCKS; i++) {
+    const shapeIdx = Math.floor(Math.random() * ROCK_SHAPES.length);
+    const shape = ROCK_SHAPES[shapeIdx];
+    const id = i;
+
+    // Spread rocks across the surface (avoid bin area)
+    let x, y;
+    let attempts = 0;
+    do {
+      x = 100 + Math.random() * (gcRect.width - 250);
+      y = groundY + Math.random() * 60;
+      attempts++;
+    } while (attempts < 20 && Math.abs(x - (binRect.left - gcRect.left + 60)) < 140 && y > groundY - 30);
+
+    const rock = {
+      id, shapeIdx,
+      x, y,
+      pts: shape.pts,
+      size: shape.size,
+      rotation: (Math.random() - 0.5) * 30
+    };
+
+    rocks.push(rock);
+
+    const el = document.createElement('div');
+    el.className = 'moon-rock spawn-flash';
+    el.id = `rock-${id}`;
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.style.transform = `translate(-50%, -50%) rotate(${rock.rotation}deg)`;
+    el.innerHTML = getRockSVG(rock);
+    container.appendChild(el);
+
+    // Add pointer down
+    el.addEventListener('pointerdown', e => onRockPointerDown(e, id));
+  }
+}
+
+// ══════════════════════════════════════════════
+//  GLOVE CURSOR LOGIC
+// ══════════════════════════════════════════════
+const gloveCursor = document.getElementById('glove-cursor');
+document.body.style.cursor = 'none';
+
+document.addEventListener('mousemove', e => {
+  gloveX = e.clientX;
+  gloveY = e.clientY;
+});
+
+// Separate animation loop for glove rendering with wobble/lag
+let gloveAnimId = null;
+function animateGlove() {
+  const cfg = DIFFICULTY[difficulty];
+  const lag = cfg.lag / 1000;
+
+  if (gameState === 'playing') {
+    const dx = gloveX - renderX;
+    const dy = gloveY - renderY;
+    const speed = lag > 0 ? (1 - lag) : 0.85;
+    renderX += dx * (1 - Math.max(0, lag));
+    renderY += dy * (1 - Math.max(0, lag));
+
+    // Wobble
+    if (cfg.wobble > 0 && dragState) {
+      wobbleAngle += 0.15;
+      const wx = Math.sin(wobbleAngle) * cfg.wobble;
+      const wy = Math.cos(wobbleAngle * 0.7) * (cfg.wobble * 0.5);
+      gloveCursor.style.left = (renderX + wx) + 'px';
+      gloveCursor.style.top  = (renderY + wy) + 'px';
+    } else {
+      gloveCursor.style.left = renderX + 'px';
+      gloveCursor.style.top  = renderY + 'px';
+    }
+  } else {
+    renderX = gloveX; renderY = gloveY;
+    gloveCursor.style.left = gloveX + 'px';
+    gloveCursor.style.top  = gloveY + 'px';
+  }
+
+  gloveAnimId = requestAnimationFrame(animateGlove);
+}
+animateGlove();
+
+// ══════════════════════════════════════════════
+//  DRAG LOGIC
+// ══════════════════════════════════════════════
+function onRockPointerDown(e, id) {
+  if (gameState !== 'playing') return;
+  e.preventDefault();
+  e.stopPropagation();
+
+  const rock = rocks.find(r => r.id === id);
+  if (!rock || rock.collected) return;
+
+  const el = document.getElementById(`rock-${id}`);
+  if (!el) return;
+
+  const cfg = DIFFICULTY[difficulty];
+  if (cfg.wobble > 0) {
+    document.getElementById('wobble-hint').style.opacity = '1';
+    setTimeout(() => { document.getElementById('wobble-hint').style.opacity = '0'; }, 1500);
+  }
+
+  dragState = {
+    rock,
+    el,
+    offX: e.clientX - rock.x,
+    offY: e.clientY - rock.y,
+    startTime: Date.now()
+  };
+
+  el.classList.add('grabbed');
+  gloveCursor.classList.add('grabbing');
+  document.getElementById('drag-tip').style.display = 'none';
+}
+
+document.addEventListener('mousemove', e => {
+  if (!dragState) return;
+  const cfg = DIFFICULTY[difficulty];
+  const lag = cfg.lag;
+
+  // Simulate input lag
+  setTimeout(() => {
+    if (!dragState) return;
+    const gcRect = document.getElementById('game-container').getBoundingClientRect();
+    const nx = e.clientX - dragState.offX;
+    const ny = e.clientY - dragState.offY;
+
+    dragState.rock.x = nx;
+    dragState.rock.y = ny;
+    dragState.el.style.left = nx + 'px';
+    dragState.el.style.top  = ny + 'px';
+
+    // Check if over bin
+    const binEl = document.getElementById('collection-bin');
+    const binRect = binEl.getBoundingClientRect();
+    const overBin = e.clientX > binRect.left && e.clientX < binRect.right &&
+                    e.clientY > binRect.top  && e.clientY < binRect.bottom;
+    binEl.classList.toggle('drop-zone-active', overBin);
+    dragState.el.classList.toggle('glow-target', overBin);
+  }, lag);
+});
+
+document.addEventListener('mouseup', e => {
+  if (!dragState) return;
+
+  const binEl = document.getElementById('collection-bin');
+  const binRect = binEl.getBoundingClientRect();
+  const overBin = e.clientX > binRect.left && e.clientX < binRect.right &&
+                  e.clientY > binRect.top  && e.clientY < binRect.bottom;
+
+  if (overBin) {
+    collectRock(dragState, e.clientX, e.clientY);
+  } else {
+    // Drop back
+    dragState.el.classList.remove('grabbed', 'glow-target');
+    gloveCursor.classList.remove('grabbing');
+  }
+
+  binEl.classList.remove('drop-zone-active');
+  if (dragState) dragState.el.classList.remove('glow-target');
+  dragState = null;
+  gloveCursor.classList.remove('grabbing');
+});
+
+// ══════════════════════════════════════════════
+//  COLLECT ROCK
+// ══════════════════════════════════════════════
+function collectRock(ds, dropX, dropY) {
+  const rock = ds.rock;
+  rock.collected = true;
+  ds.el.style.transition = 'all 0.3s ease-in';
+  ds.el.style.opacity = '0';
+  ds.el.style.transform = 'translate(-50%,-50%) scale(0.2) rotate(180deg)';
+
+  setTimeout(() => ds.el.remove(), 350);
+
+  // Combo
+  const now = Date.now();
+  if (now - lastPickTime < 3000) {
+    combo = Math.min(combo + 1, 6);
+  } else {
+    combo = 1;
+  }
+  lastPickTime = now;
+
+  clearTimeout(comboTimeout);
+  comboTimeout = setTimeout(() => { combo = 1; updateComboDisplay(); }, 3000);
+
+  // Score
+  const elapsed = (now - ds.startTime) / 1000;
+  const speedBonus = elapsed < 0.8 ? 3 : elapsed < 1.5 ? 2 : 1;
+  const pts = rock.pts * combo * speedBonus;
+  score += pts;
+  collected++;
+
+  // Particles
+  spawnDust(dropX, dropY);
+  spawnCollectRing(dropX, dropY);
+  spawnScorePopup(dropX, dropY - 20, `+${pts}`);
+
+  // Sounds (Web Audio)
+  playCollectSound(rock.pts);
+
+  updateUI();
+  updateComboDisplay();
+
+  if (collected >= TOTAL_ROCKS) {
+    endGame(true);
+  }
+}
+
+// ══════════════════════════════════════════════
+//  VISUAL FX
+// ══════════════════════════════════════════════
+function spawnScorePopup(x, y, text) {
+  const gc = document.getElementById('game-container');
+  const gcR = gc.getBoundingClientRect();
+  const el = document.createElement('div');
+  el.className = 'score-popup';
+  el.textContent = text;
+  el.style.left = (x - gcR.left) + 'px';
+  el.style.top  = (y - gcR.top) + 'px';
+  gc.appendChild(el);
+  setTimeout(() => el.remove(), 1300);
+}
+
+function spawnCollectRing(x, y) {
+  const gc = document.getElementById('game-container');
+  const gcR = gc.getBoundingClientRect();
+  const el = document.createElement('div');
+  el.className = 'collect-ring';
+  el.style.left = (x - gcR.left) + 'px';
+  el.style.top  = (y - gcR.top) + 'px';
+  gc.appendChild(el);
+  setTimeout(() => el.remove(), 750);
+}
+
+function spawnDust(x, y) {
+  const gc = document.getElementById('game-container');
+  const gcR = gc.getBoundingClientRect();
+  for (let i = 0; i < 8; i++) {
+    const el = document.createElement('div');
+    el.className = 'dust';
+    const size = 4 + Math.random() * 8;
+    el.style.width = size + 'px';
+    el.style.height = size + 'px';
+    el.style.left = (x - gcR.left + (Math.random()-0.5)*40) + 'px';
+    el.style.top  = (y - gcR.top  + (Math.random()-0.5)*40) + 'px';
+    el.style.background = `hsl(${40 + Math.random()*20}, 30%, ${60+Math.random()*20}%)`;
+    gc.appendChild(el);
+    setTimeout(() => el.remove(), 900);
+  }
+}
+
+// ══════════════════════════════════════════════
+//  COMBO DISPLAY
+// ══════════════════════════════════════════════
+function updateComboDisplay() {
+  const el = document.getElementById('combo-display');
+  const statEl = document.getElementById('combo-stat-display');
+  statEl.textContent = `x${combo}`;
+  statEl.style.color = combo >= 4 ? '#ff4444' : combo >= 2 ? '#ffd700' : 'white';
+
+  if (combo > 1) {
+    el.textContent = combo >= 5 ? `🔥🔥 MEGA x${combo}!!` : `🔥 COMBO x${combo}!`;
+    el.classList.add('visible');
+    clearTimeout(el._timeout);
+    el._timeout = setTimeout(() => el.classList.remove('visible'), 1500);
+  }
+}
+
+// ══════════════════════════════════════════════
+//  WEB AUDIO SOUND FX
+// ══════════════════════════════════════════════
+let audioCtx = null;
+
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playCollectSound(pts) {
+  try {
+    const ctx = getAudio();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    const baseFreq = 300 + pts * 15 + combo * 40;
+    osc.frequency.setValueAtTime(baseFreq, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * 2, ctx.currentTime + 0.15);
+    gain.gain.setValueAtTime(0.2, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+    osc.type = 'sine';
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.3);
+  } catch(e) {}
+}
+
+function playCountdownBeep(final) {
+  try {
+    const ctx = getAudio();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.frequency.value = final ? 880 : 440;
+    gain.gain.setValueAtTime(0.3, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+    osc.type = 'square';
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.25);
+  } catch(e) {}
+}
+
+function playEndSound(win) {
+  try {
+    const ctx = getAudio();
+    const freqs = win ? [523, 659, 784, 1047] : [400, 350, 300];
+    freqs.forEach((f, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.frequency.value = f;
+      const t = ctx.currentTime + i * 0.18;
+      gain.gain.setValueAtTime(0.25, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+      osc.type = 'sine';
+      osc.start(t);
+      osc.stop(t + 0.5);
+    });
+  } catch(e) {}
+}
+
+// ══════════════════════════════════════════════
+//  UI UPDATES
+// ══════════════════════════════════════════════
+function updateUI() {
+  document.getElementById('score-display').textContent = score;
+  document.getElementById('collected-display').textContent = `${collected}/${TOTAL_ROCKS}`;
+  document.getElementById('bin-count').textContent = collected;
+
+  const pct = (collected / TOTAL_ROCKS) * 100;
+  const oxyFill = document.getElementById('oxy-fill');
+  // During play, the oxy bar is controlled by timer. On menu, show collection progress.
+  if (gameState === 'menu') {
+    oxyFill.style.width = '100%';
+    oxyFill.style.background = 'linear-gradient(90deg, #44ff44, #88ff44)';
+  } else {
+    // oxy bar width is managed by timer now
+  }
+}
+
+// ══════════════════════════════════════════════
+//  TIMER (Enhanced urgency)
+// ══════════════════════════════════════════════
+function startTimer() {
+  clearInterval(timerInterval);
+  const cfg = DIFFICULTY[difficulty];
+  const total = cfg.time;
+  const vignette = document.getElementById('urgency-vignette');
+  const timerBox = document.getElementById('timer-box');
+
+  // Update timer display with more precision feel
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    document.getElementById('timer-display').textContent = timeLeft;
+
+    // Reset states
+    timerBox.classList.remove('urgent', 'critical');
+    vignette.classList.remove('active');
+
+    if (timeLeft <= 5) {
+      // CRITICAL — intense
+      timerBox.classList.add('critical');
+      vignette.classList.add('active');
+      playCountdownBeep(true); // Higher pitch beep
+      document.getElementById('app').classList.add('shake');
+      setTimeout(() => document.getElementById('app').classList.remove('shake'), 300);
+
+      // Flash timer display
+      const td = document.getElementById('timer-display');
+      td.style.transform = 'scale(1.3)';
+      setTimeout(() => td.style.transform = 'scale(1)', 200);
+    } else if (timeLeft <= 10) {
+      // URGENT
+      timerBox.classList.add('urgent');
+      playCountdownBeep(false);
+      if (timeLeft === 10) {
+        // Show a dramatic fact at 10 seconds
+        showRandomFact();
+      }
+    } else if (timeLeft <= 15) {
+      // WARNING zone — subtle hint
+      timerBox.style.boxShadow = '0 0 15px rgba(255,165,0,0.4)';
+      document.getElementById('timer-display').style.color = '#ffaa44';
+    } else {
+      timerBox.style.boxShadow = '';
+      document.getElementById('timer-display').style.color = '';
+    }
+
+    // Update oxygen bar color based on time
+    const timePct = (timeLeft / total) * 100;
+    const oxyFill = document.getElementById('oxy-fill');
+    oxyFill.style.width = timePct + '%';
+    if (timePct < 20) {
+      oxyFill.style.background = 'linear-gradient(90deg, #ff4444, #ff6644)';
+    } else if (timePct < 40) {
+      oxyFill.style.background = 'linear-gradient(90deg, #ffaa00, #ffdd44)';
+    } else {
+      oxyFill.style.background = 'linear-gradient(90deg, #44ff44, #88ff44)';
+    }
+
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      vignette.classList.remove('active');
+      timerBox.classList.remove('urgent', 'critical');
+      timerBox.style.boxShadow = '';
+      document.getElementById('timer-display').style.color = '';
+      endGame(false);
+    }
+  }, 1000);
+}
+
+// ══════════════════════════════════════════════
+//  GAME FLOW
+// ══════════════════════════════════════════════
+function startGame() {
+  gameState = 'countdown';
+  document.getElementById('start-screen').classList.add('hidden');
+  const cfg = DIFFICULTY[difficulty];
+  timeLeft = cfg.time;
+  score = 0; collected = 0; combo = 1;
+  usedFacts = [];
+  updateUI();
+  document.getElementById('timer-display').textContent = timeLeft;
+  document.getElementById('timer-box').classList.remove('urgent', 'critical');
+  document.getElementById('timer-box').style.boxShadow = '';
+  document.getElementById('timer-display').style.color = '';
+  document.getElementById('timer-display').style.transform = '';
+  document.getElementById('oxygen-bar').style.display = 'block';
+  document.getElementById('urgency-vignette').classList.remove('active');
+
+  spawnRocks();
+
+  // Start fact scheduler
+  scheduleFacts();
+
+  // Countdown
+  let count = 3;
+  const cdOverlay = document.getElementById('countdown-overlay');
+  const cdNum = document.getElementById('countdown-number');
+  cdOverlay.classList.remove('hidden');
+  cdNum.textContent = count;
+  playCountdownBeep(false);
+
+  const cdInterval = setInterval(() => {
+    count--;
+    if (count > 0) {
+      cdNum.textContent = count;
+      cdNum.style.animation = 'none';
+      void cdNum.offsetWidth;
+      cdNum.style.animation = 'countScale 1s ease-out';
+      playCountdownBeep(false);
+    } else {
+      clearInterval(cdInterval);
+      cdNum.textContent = 'GO!';
+      cdNum.style.color = '#ffd700';
+      playCountdownBeep(true);
+      setTimeout(() => {
+        cdOverlay.classList.add('hidden');
+        cdNum.style.color = '';
+        gameState = 'playing';
+        startTimer();
+      }, 700);
+    }
+  }, 1000);
+}
+
+function endGame(won) {
+  gameState = 'ended';
+  clearInterval(timerInterval);
+  clearTimeout(factTimeout);
+  document.getElementById('fact-toast').classList.remove('visible', 'fading');
+  document.getElementById('urgency-vignette').classList.remove('active');
+  document.getElementById('timer-box').classList.remove('urgent', 'critical');
+  document.getElementById('timer-box').style.boxShadow = '';
+  document.getElementById('timer-display').style.color = '';
+  document.getElementById('timer-display').style.transform = '';
+  if (dragState) {
+    dragState.el.classList.remove('grabbed', 'glow-target');
+    dragState = null;
+    gloveCursor.classList.remove('grabbing');
+  }
+
+  playEndSound(won);
+
+  setTimeout(() => {
+    const endScreen = document.getElementById('end-screen');
+    document.getElementById('final-score').textContent = score;
+    document.getElementById('final-rocks').textContent = `${collected}/${TOTAL_ROCKS}`;
+    document.getElementById('final-time').textContent = `${timeLeft}s`;
+
+    // Rank
+    let rank, rankTitle, emoji;
+    const pct = collected / TOTAL_ROCKS;
+    if (pct >= 1 && timeLeft > 15) { emoji = '🏆'; rank = 'PERFECT!'; rankTitle = 'Master Geologist'; }
+    else if (pct >= 0.9)            { emoji = '🥇'; rank = 'Excellent!'; rankTitle = 'Senior Astronaut'; }
+    else if (pct >= 0.7)            { emoji = '🥈'; rank = 'Great Job!'; rankTitle = 'Mission Specialist'; }
+    else if (pct >= 0.5)            { emoji = '🥉'; rank = 'Good Try!'; rankTitle = 'Trainee Geologist'; }
+    else if (!won)                  { emoji = '⏰'; rank = 'Time Up!'; rankTitle = 'Keep Practicing!'; }
+    else                            { emoji = '🌙'; rank = 'Complete!'; rankTitle = 'Moon Explorer'; }
+
+    document.getElementById('end-rank').textContent = emoji;
+    document.getElementById('end-title').textContent = rank;
+    document.getElementById('end-rank-title').textContent = rankTitle;
+
+    endScreen.classList.add('visible');
+  }, 500);
+}
+
+function replayGame() {
+  document.getElementById('end-screen').classList.remove('visible');
+  document.querySelectorAll('.moon-rock').forEach(el => el.remove());
+  rocks = [];
+  startGame();
+}
+
+function showMenu() {
+  document.getElementById('end-screen').classList.remove('visible');
+  document.querySelectorAll('.moon-rock').forEach(el => el.remove());
+  rocks = [];
+  gameState = 'menu';
+  document.getElementById('start-screen').classList.remove('hidden');
+  document.getElementById('oxygen-bar').style.display = 'none';
+  document.getElementById('countdown-overlay').classList.add('hidden');
+  document.getElementById('timer-box').classList.remove('urgent', 'critical');
+  document.getElementById('timer-box').style.boxShadow = '';
+  document.getElementById('timer-display').style.color = '';
+  document.getElementById('timer-display').style.transform = '';
+  document.getElementById('urgency-vignette').classList.remove('active');
+  document.getElementById('fact-toast').classList.remove('visible', 'fading');
+  clearTimeout(factTimeout);
+  score = 0; collected = 0; combo = 1;
+  document.getElementById('timer-display').textContent = DIFFICULTY[difficulty].time;
+  document.getElementById('oxy-fill').style.width = '100%';
+  document.getElementById('oxy-fill').style.background = 'linear-gradient(90deg, #44ff44, #88ff44)';
+  updateUI();
+}
+
+// Touch support
+document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+document.addEventListener('touchstart', e => {
+  gloveX = e.touches[0].clientX;
+  gloveY = e.touches[0].clientY;
+});
+document.addEventListener('touchmove', e => {
+  if (dragState) {
+    const t = e.touches[0];
+    const fakeEvent = { clientX: t.clientX, clientY: t.clientY };
+    // Trigger mousemove logic
+    gloveX = t.clientX; gloveY = t.clientY;
+    if (!dragState) return;
+    const cfg = DIFFICULTY[difficulty];
+    setTimeout(() => {
+      if (!dragState) return;
+      dragState.rock.x = t.clientX - dragState.offX;
+      dragState.rock.y = t.clientY - dragState.offY;
+      dragState.el.style.left = dragState.rock.x + 'px';
+      dragState.el.style.top  = dragState.rock.y + 'px';
+      const binEl = document.getElementById('collection-bin');
+      const binRect = binEl.getBoundingClientRect();
+      const over = t.clientX > binRect.left && t.clientX < binRect.right &&
+                   t.clientY > binRect.top  && t.clientY < binRect.bottom;
+      binEl.classList.toggle('drop-zone-active', over);
+      dragState.el.classList.toggle('glow-target', over);
+    }, cfg.lag);
+  }
+});
+document.addEventListener('touchend', e => {
+  if (!dragState) return;
+  const t = e.changedTouches[0];
+  const binEl = document.getElementById('collection-bin');
+  const binRect = binEl.getBoundingClientRect();
+  const over = t.clientX > binRect.left && t.clientX < binRect.right &&
+               t.clientY > binRect.top  && t.clientY < binRect.bottom;
+  if (over) {
+    collectRock(dragState, t.clientX, t.clientY);
+  } else {
+    dragState.el.classList.remove('grabbed', 'glow-target');
+    gloveCursor.classList.remove('grabbing');
+  }
+  binEl.classList.remove('drop-zone-active');
+  dragState = null;
+});
+
+// Pointer events for touch on rocks
+document.querySelectorAll('.moon-rock').forEach(el => {
+  el.addEventListener('touchstart', e => {
+    const id = parseInt(el.id.replace('rock-',''));
+    onRockPointerDown(e.touches[0], id);
+  });
+});
+
+// Hide native cursor everywhere
+document.addEventListener('mouseover', () => document.body.style.cursor = 'none');
+</script>
+</body>
+</html>
